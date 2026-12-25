@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket City VR v0.2 • After Hours</title><script>/*
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket City VR v0.3 • Night Shift</title><script>/*
 The MIT License
 
 Copyright © 2015-2026 A-Frame authors.
@@ -59,9 +59,9 @@ footer{bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-wid
 #prompt{font:bold 18px Arial;color:#ffe98a;padding-bottom:7px}#map{width:min(94vw,91vh);left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #75f6cd;pointer-events:auto;cursor:crosshair;touch-action:none}
 .vr :is(aside,footer,#vr,#map){display:none}
 </style></head><body>
-<aside><strong>POCKET CITY <b>VR</b></strong> &nbsp; <small>AFTER HOURS</small><div id="job">Opening the depot…</div><div id="status"></div></aside>
+<aside><strong>POCKET CITY <b>VR</b></strong> &nbsp; <small>NIGHT SHIFT  •  0.3</small><div id="job">Opening the depot…</div><div id="status"></div></aside>
 <button id="vr" disabled>Checking VR</button><canvas id="map" width="960" height="800" hidden></canvas>
-<footer><div id="prompt"></div><b>WASD</b> Move · <b>Drag</b> Look · <b>E / Click</b> Interact · <b>M</b> City menu · <b>Shift</b> Run</footer>
+<footer><div id="prompt"></div><b>WASD</b> Move · <b>Drag</b> Look · <b>E</b> Use · <b>P</b> Phone · <b>M</b> Map · <b>R</b> Ride · <b>F</b> Light</footer>
 <script>
 AFRAME.registerComponent('dispatch',{init(){this.el.addEventListener('loaded',()=>this.run=start(this.el))},tick(t,d){if(this.run)this.run(t/1000,Math.min(.08,d/1000))}})
 function start(s){
@@ -217,15 +217,62 @@ for(let [i,o] of sites.entries()){
  for(let d of [-1,1])box(f,d*.91,1.06,.23,.062,2.12,.07,c)
  }
 }
+const lightsNS=new T.MeshBasicMaterial({color:pink}),lightsEW=new T.MeshBasicMaterial({color:mint})
 for(let x of [-44,-22,0,22,44])for(let z of [-44,-22,0,22,44]){
  let f=group(x,0,z,town)
  for(let d of [-1,1]){
  box(f,d*2.42,2.65,2.41,.11,5.3,.11,black)
  box(f,d*2.42,5.27,2.41,1.42,.13,.13,black)
  box(f,d*1.86,5,2.41,.32,.75,.34,black)
- for(let j of [-1,1])box(f,d*1.86,5+d*.14,2.59*j+(j<0?4.82:0),.19,.19,.025,d===1?mint:pink)
+ box(f,d*1.86,5,2.41,.21,.21,.36,lightsNS);box(f,d*2.42,4.62,2.41,.37,.23,.21,lightsEW)
  }
 }
+// All 20 road exits end at a solid landmark at the edge of the playable square.
+let blinkRed=mat('#f45064'),blinkBlue=mat('#3e84fc'),billboards=[],neighborhood=[]
+const gateSign=['NORTH RAIL   //   KEEP BACK','PIER 6   /   CUSTOMS','SOUTH BAY   •   QUAY','OLD MILL   /   CLOSED']
+function stripe(p,z){
+ for(let i=-6;i<=6;i++)box(p,i*.64,.92,z,.34,.27,.09,i%2?orange:cream).rotation.z=.28
+}
+for(let k=0;k<4;k++)for(let j=-2;j<=2;j++){
+ let a=-k*pi/2,dx=-Math.round(Math.sin(a)),dz=-Math.round(Math.cos(a))
+ let f=group(48.5*dx+j*22*Math.cos(a),0,48.5*dz-j*22*Math.sin(a),town,a)
+ box(f,0,.19,-.19,9,.4,.39,'#736574')
+ let type=(j+2+k)%5
+ if(type===0){
+ box(f,0,5,-.26,9,10,.5,'#342635');panel(f,0,6,-.003,9,7,pick(facades))
+ box(f,0,1.2,0,8.86,2.4,.04,'#482f35');panel(f,0,1.65,.035,3,.58,sign('←   DETOUR   →',amber))
+ for(let i=0;i<5;i++)panel(f,i-2,.79,.058,.5,.72,pick(posters)).rotation.z=rand()*.22-.11
+ }else if(type===1){
+ box(f,0,.8,0,9,.5,.13,'#222233');stripe(f,.09)
+ box(f,0,.61,-2,4,.58,1.85,cream);box(f,0,1.09,-2,2.5,.58,1.63,black)
+ for(let d of [-1,1]){box(f,d*.31,1.47,-2,.59,.16,.35,d>0?blinkBlue:blinkRed);box(f,d*1.31,.38,-1.12,.67,.65,.21,black)}
+ panel(f,0,1.42,.11,2.1,.43,sign('POLICE LINE',black,amber))
+ }else if(type===2){
+ box(f,0,1.08,-.14,9,2.1,.25,'#735033')
+ for(let i=-4;i<=4;i++){box(f,i,1.13,.03,.07,2.24,.11,black);shape(f,new T.ConeGeometry(.22,.6,8),i,.64,.25,1,1,1,orange)}
+ stripe(f,.11);panel(f,0,1.61,.13,2.6,.57,sign('WORK ZONE',black,amber))
+ }else{
+ for(let i=-4;i<=4;i++)box(f,i,.65,0,.09,1.33,.09,black)
+ for(let h of [.56,1.26])box(f,0,h,0,9,.07,.11,black)
+ panel(f,0,.92,.071,2.62,.49,sign(gateSign[k],cream,'#304254'))
+ if(k===0){for(let z of [-3,-5])box(f,0,.1,z,18,.19,.15,black);box(f,1,1.95,-5,9,3.5,2.6,'#724e48');stripe(f,.13)}
+ if(k===1)for(let i=-1;i<2;i++){box(f,i*3,1.3,-3,2.96,2.6,4,i?blueGrey():woodColor());for(let u=-1;u<=1;u+=.34)box(f,i*3+u,1.3,-.96,.08,2.45,.09,steelTone())}
+ if(k===2){box(f,0,0,-14,10,.04,27,'#103245');for(let j=0;j<64;j++)box(f,rand()*9-4.5,.04,-rand()*19-.5,rand()*1.5,.01,.06,pick(['#294057','#486c78','#534259']))}
+ if(k===3){for(let i=-11;i<=11;i++)box(f,i*.39,1.75,-.28,.069,3.5,.1,black);box(f,0,3.38,-.28,9,.14,.17,black)}
+ }
+}
+function steelTone(){return '#333747'}function blueGrey(){return '#425265'}function woodColor(){return '#9e513a'}
+for(let o of sites.filter((_,i)=>i%6===2)){
+ let f=o.f
+ let m=panel(f,0,6.31,.91,6.6,1.58,sign('NO SLEEP   /   FM',pink))
+ billboards.push(m);box(f,0,6.31,.82,6.8,1.77,.14,black)
+}
+for(let k=0;k<8;k++){
+ let p=group((k%2?1:-1)*(k<4?23.91:45.91),0,[-35,32,13,-12,7,14,-10,-36][k],town)
+ box(p,0,.53,0,.91,.63,3.24,'#4d3545');box(p,0,1,0,.82,.49,1.78,black)
+ for(let d of [-1,1])for(let j of [-1,1])box(p,d*.45,.31,j*1.02,.21,.56,.47,black)
+}
+
 let roads={}
 for(let z of [-30,30])for(let x of [-44,-22,0,22,44]){
  let f=group(x,0,z,town);let zone=area({x,z})
@@ -289,7 +336,19 @@ function walker(x,z,i){
  for(let d of [-1,1]){
  box(body,d*.079,1.55,.163,.045,.04,.02,black);box(body,d*.28,1.02,0,.108,.56,.18,coat);box(body,d*.28,.72,0,.104,.12,.13,skin)
  let leg=group(d*.117,.75,0,p);box(leg,0,-.35,0,.185,.68,.21,'#212034');box(leg,0,-.69,.04,.2,.12,.31,'#aca3a0');legs.push(leg)}
- batch(body);p.scale.setScalar(.85+rand()*.2)
+  let style=people.length%8
+ if(style===1||style===6){
+ box(body,.39,1.56,.14,.026,1.17,.026,black)
+ shape(body,new T.ConeGeometry(.69,.28,9),.16,2.04,.09,1,1,1,style===6?'#783646':'#40527d')
+ }else if(style%2===0){
+ box(body,.36,.52,.09,.21,.33,.27,style===2?amber:'#865339')
+ box(body,.36,.71,.09,.041,.18,.05,black)
+ }
+ if(style===3)box(body,0,1.36,-.19,.42,.62,.17,'#9c6745')
+ if(style===5)box(body,0,1.31,0,.49,.12,.36,amber)
+ batch(body);p.scale.set(.84+rand()*.48,.88+rand()*.19,.91+rand()*.23)
+
+
  people.push({x,z,p,legs,offset:i*9.34,speed:.68+rand()*.66})
 }
 for(let x of [-33,-11,11,33])for(let z of [-33,-11,11,33])for(let i=0;i<3;i++)walker(x,z,i+rand())
@@ -346,21 +405,88 @@ const gear=[
 ['Aquarium',70,'Three fish in your living room'],
 ['Skyline print',38,'A print above the bed']]
 for(let [i,label,story] of [[7,'Cleaning kit','Clear the paint off Rico’s front window.'],[13,'Dock washer','Salt and paint cover the freight office. Wash it down.'],[18,'Pier cleanup','Clean the pier window before the next ferry arrives.'],[24,'Mural cleanup','Clear the overspray from the storefront.'],[28,'Gallery wash','Wash the gallery windows for opening night.']]){jobs[i][2]=label;jobs[i][3]=story;jobs[i][5]='wash'}
-let state={count:0,cash:0,loaded:false,remaining:0,found:[],owned:[],light:0,score:0,tv:0,boost:false},key='pocketcity-night-v1'
+jobs.push(
+ [14,57,'Backroom bottles','June needs three bottles set on the right shelves.',53,'rack'],
+ [33,5,'Rooftop pump','The pump is rattling. Pull the switch and tune the valve.',60,'pump'],
+ [9,25,'Street cleanup','Lift the loose cans into the recycling chute.',47,'clean'],
+ [37,2,'Pirate broadcast','June heard a voice on a dead station. Find the signal.',70,'tune'],
+ [16,68,'Black ledger','Someone paid to bury these accounts. Check the evidence drawer.',86,'drawer'],
+ [21,3,'Witness key','The desk clerk needs a locker code before she can disappear.',74,'pin'],
+ [39,65,'Missing reels','Sort the tapes from a vanished projectionist.',89,'rack'],
+ [71,26,'Midnight outage','The west side went dark during the raid. Restart the pump.',91,'pump'],
+ [34,18,'Cold case','Someone left a sealed photograph in a drawer at the pier.',95,'drawer'],
+ [60,1,'Last transmission','Put the testimony on air. Let the whole city hear it.',105,'tune'],
+ [2,56,'Lost property','Find the overnight bag behind the service hatch.',52,'drawer'],
+ [20,27,'Returns desk','Stock the new courier counter before opening.',55,'rack'],
+ [13,50,'Ferry cleanup','Sweep the abandoned tins into the recycling chute.',48,'clean'],
+ [42,17,'Boiler call','The hot water stopped at the bay. Reset the valve.',57,'pump'],
+ [4,61,'Midnight pizza','The rail crew ordered a late meal. Bring it while it’s hot.',44,'plain'],
+ [51,46,'Night freight','Unload a wheel of courier parcels at the warehouse.',63,'rack'],
+ [0,69,'Missing wallet','Search the changing room locker for a stolen wallet.',68,'drawer'],
+ [53,10,'Flood control','Get the archive pump running before the tapes get wet.',64,'pump'])
+const storyIDs=[33,34,35,36,37,38,39],physical=['rack','pump','clean','drawer']
+const titles=['Old Town','East Docks','North Rail','South Bay','The Mills']
+
+let state={sat:90,energy:95,rep:0,heat:0,noir:0,meals:1,rides:2,history:[],deals:[],mail:[],album:[],last:-1,cycle:0,tutorial:true,prefs:{},count:0,cash:0,loaded:false,remaining:0,found:[],owned:[],light:0,score:0,tv:0,boost:false},key='pocketcity-night-v1'
 try{let data=JSON.parse(localStorage.getItem(key));if(data&&Number.isInteger(data.count)&&Array.isArray(data.found)){Object.assign(state,data);if(!data.version)state.next=(!data.loaded&&data.count>=10&&data.count%10===0)?10:data.count%10}}catch{}
-state.next=state.next??state.count%jobs.length;state.version=2
+state.next=state.next??state.count%jobs.length;state.version=3
+let handheld=false,task=null,riding=false,velocity=0,nearby=null,lit=false,snapPhoto=false,albumImage=null,phonePage=0
+const requirements={rack:'Grip',pump:'Tool panel',drawer:'Grip',clean:'Grip',wash:'Sprayer',plain:'Bag',sort:'Sorter',wire:'Leads',tune:'Tuner',pin:'Keypad'}
+function credit(n,note){state.cash+=n;entry(n,note)}
+function charge(n,note){state.cash-=n;entry(-n,note)}
+function entry(n,note){state.history.unshift([note,n]);state.history.length=Math.min(6,state.history.length)}
+function mail(sender,body){state.mail.unshift([sender,body]);state.mail.length=Math.min(5,state.mail.length)}
+function allowed(i){
+ if(i===state.next||!jobs[i])return false
+ let o=sites[jobs[i][0]]
+ return (state.last<0||dist(o,sites[state.last])>=16)&&(!storyIDs.includes(i)||storyIDs[state.noir]===i)
+}
+function rollOffers(){
+ let list=jobs.map((_,i)=>i).filter(allowed)
+ let picked=[]
+ for(let k of [storyIDs[state.noir],...list.filter(i=>physical.includes(jobs[i][5])),...list]){
+ if(k===undefined||!allowed(k)||picked.includes(k)||picked.some(n=>jobs[n][0]===jobs[k][0]))continue
+ picked.push(k)
+ }
+ let anchor=storyIDs[state.noir],has=anchor!==undefined&&allowed(anchor)
+ let mixed=picked.filter(i=>i!==anchor).sort((a,b)=>((a*37+state.cycle*17)%101)-((b*37+state.cycle*17)%101))
+ let active=mixed.find(k=>physical.includes(jobs[k][5]))
+ let out=has?[anchor]:[]
+ if(active!=null)out.push(active)
+ for(let i of mixed)if(!out.includes(i)&&out.length<3)out.push(i)
+ return out
+}
+function changeJob(i){
+ if(!allowed(i)){say('Pickup too close to the previous stop');return}
+ state.next=i;state.loaded=false;state.remaining=0;state.coffee=false;state.cycle++;nav='work';refresh();save();closeUI();say('New pickup  /  '+goal.name)
+}
+function abandon(){
+ if(!scratch.confirm){scratch.confirm=true;say('Tap again to cancel your current job');return}
+ changeJob(rollOffers()[0])
+}
+function eat(){
+ if(!state.meals){say('No meals left. Buy food in the shop.');return}
+ if(state.sat>=99){say('Already full');return}
+ state.sat=Math.min(100,state.sat+50);state.meals--;save();say('Food +50')
+}
+function order(){
+ if(state.cash<6){say('Meals cost $6. Rest and earn a delivery bonus.');return}
+ charge(6,'Noodle bowl');state.meals++;save();say('Meal added. Eat from Backpack.')
+}
+function buzz(h){try{let p=!state.prefs.noBuzz&&h.pad?.hapticActuators?.[0]?.pulse?.(.33,42);p?.catch(()=>{})}catch{}}
+
 let saveFailed=false
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{saveFailed=true}}
 let job,goal,notice='',until=0,now=0,nav='work',inside='',mode='',buttons=[],scratch={},lastHeading=0,dirty=true
 const owns=i=>state.owned.includes(i)
 function say(text){notice=text;until=now+3.4;dirty=true}
 function destination(){return nav==='home'?sites[11]:nav==='shop'?sites[20]:goal}
-function navigate(to){nav=to;closeUI();if(inside)leave();say('Route set  /  '+destination().name)}
+function navigate(to){nav=to;closeUI();if(inside){leave();nav=to}say('Route set  /  '+destination().name)}
 function buy(i){
  if(owns(i))return
  let [name,cost]=gear[i]
  if(state.cash<cost){say('Need $'+(cost-state.cash)+' more');return}
- state.cash-=cost;state.owned.push(i);save();decorate();say(name+'  /  Purchased')
+ charge(cost,name);state.owned.push(i);save();decorate();say(name+'  /  Purchased')
 }
 let beacon=group(),parcel=group(0,1.38,0,beacon),banner=panel(beacon,0,2,0,1.65,.39,black)
 box(parcel,0,0,0,.51,.34,.38,'#ce8042');box(parcel,0,0,0,.1,.348,.392,'#ffe297');box(parcel,.14,.024,.197,.15,.105,.02,cream)
@@ -388,10 +514,31 @@ for(let [x,z] of [[3.3,6],[-6,-3.4],[18.8,-16],[-18.8,17],[3.5,-24],[-24,-3.4],[
 let player=new V(),lastUse=-1
 function finish(){
  let bonus=(state.remaining>0?8:0)+(owns(1)?12:0)+(state.boost?10:0),pay=job[4]+bonus
- state.cash+=pay;state.count++;state.next=(state.next+1)%jobs.length
+  credit(pay,job[2]);state.count++;state.rep+=storyIDs.includes(state.next)?3:1
+ state.last=job[1];state.cycle++
+ if(storyIDs[state.noir]===state.next){
+ state.noir++;state.heat+=2
+ mail('JUNE  /  '+state.noir+' OF 7',[
+ 'The broadcast named a judge. There’s a ledger under the pier.',
+ 'Those accounts paid for a witness to leave town. She’s still here.',
+ 'The witness remembers a camera. The projectionist left us reels.',
+ 'A badge in the footage. Someone cut the power to the district.',
+ 'The lights are back. A photo just surfaced near the water.',
+ 'The chief and the judge, together. Take the proof to the station.',
+ 'The whole city heard her. Keep the spare key, courier. +$100'
+ ][state.noir-1])
+ if(state.noir===7){credit(100,'June’s payoff');state.heat=0}
+ }else state.heat=Math.max(0,state.heat-1)
+ let options=jobs.map((j,i)=>i).filter(allowed)
+ let fresh=options.filter(i=>!state.deals.includes(i)&&!storyIDs.includes(i))
+ let next=(fresh.length?fresh:options)
+ state.deals.unshift(state.next);state.deals.length=Math.min(12,state.deals.length)
+ state.next=next[(state.cycle*11+state.count*7)%next.length]
+
+
  state.loaded=false;state.boost=false;state.remaining=0;nav='work'
  closeUI();refresh();save()
- say((state.next%10===0?'Shift complete!  ':'Job complete!  ')+'+$'+pay+(bonus?'  /  $'+bonus+' bonus':''))
+ say((state.count%10===0?'Shift complete!  ':'Job complete!  ')+'+$'+pay+(bonus?'  /  $'+bonus+' bonus':''))
 }
 function vicinity(){
  if(inside)return null
@@ -400,6 +547,8 @@ function vicinity(){
  return null
 }
 function use(){
+ if(task){stopWork();return}
+ if(riding){park();return}
  if(washing){endWash();say('Washer stowed  /  Restart at the locker');return}
  if(mapOpen||now-lastUse<.2)return
  lastUse=now
@@ -412,7 +561,7 @@ function use(){
  state.loaded=true;state.coffee=false;state.remaining=32+Math.round(dist(goal,sites[job[1]])*.93)+(owns(2)?30:0)
  say(job[3]);refresh();save()
  }else if(job[5]==='plain')finish()
- else if(job[5]==='wash')washStart();else openUI(job[5])
+ else if(job[5]==='wash')washStart();else if(physical.includes(job[5]))startWork();else openUI(job[5])
 }
 // Route through unobstructed sidewalk corners, including the outer avenues.
 const obstacles=[]
@@ -506,7 +655,7 @@ box(apt,3.57,.7,-1.94,2.11,.16,1.95,'#414d79')
 for(let x of [3.1,4.04])box(apt,x,.75,-3.39,.78,.19,.5,'#ddbac0')
 let print=panel(apt,3.54,1.96,-3.92,2.31,1.13,mural)
 placard(apt,3.55,1.04,-1.03,1.33,'REST   /   +$10',amber,rest)
-function rest(){if(state.boost){say('Rested  /  +$10 on your next job');return}state.boost=true;save();say('Rested!  +$10 on your next job')}
+function rest(){state.energy=100;save();if(state.boost){say('Rested  /  +$10 on your next job');return}state.boost=true;save();say('Rested!  +$10 on your next job')}
 furniture(apt,-.28,.27,-.32,1.01,.54,2.72,'#993d45',true)
 box(apt,.17,.72,-.32,.21,.61,2.72,'#b84b54')
 for(let i of [-1,0,1])box(apt,-.3,.57,-.32+i*.87,.81,.14,.82,'#d26358')
@@ -525,7 +674,7 @@ box(apt,-2.86,1,3.51,3.65,.09,.96,'#bc8b72')
 box(apt,-2.6,1.28,3.55,.61,.54,.51,black)
 box(apt,-2.6,1.15,3.21,.17,.22,.16,cream)
 placard(apt,-2.62,1.78,3.3,1.5,'BREW   /   +30s',amber,coffee,pi)
-function coffee(){
+function coffee(){if(!state.coffee){state.energy=Math.min(100,state.energy+16);save()}
  if(!state.loaded||state.coffee){say('One coffee per active delivery');return}
  state.remaining+=30;state.coffee=true;save();say('Coffee ready!  +30s on this run')
 }
@@ -567,7 +716,7 @@ function warp(x,z,face){
  yaw+=face-heading;heading=face;pitch=-.065;orient()
  rig.position.set(x,0,z).sub(local.applyQuaternion(rig.quaternion));player.x=x;player.z=z;head.copy(player);orient()
 }
-function space(){
+function space(){for(let h of [...hands,mouse])releaseObj(h);
  room.visible=!!inside;apt.visible=inside==='home';store.visible=inside==='shop';town.visible=shower.visible=train.visible=beacon.visible=!inside
  for(let a of [...cars,...people])a.p.visible=false
  for(let [i,p] of tokens.entries())p.visible=!inside&&!state.found.includes(i)
@@ -640,17 +789,195 @@ function jetMouse(e){
  let hit=ray.intersectObject(dirtyWall,false)[0]
  if(hit)spray(hit.uv)
 }
+// Interactive objects use the same ray and grasp controls with either controller.
+let clickables=[],loose=[],vends=[],openDrawer=false,openDoor=false,doorPivot=group(1.93,0,-.42,apt),drawer=group(-1.42,.67,3.3,apt)
+let heldBy=new Map()
+function clickable(m,type,fn,label=''){let a={m,type,fn,label};clickables.push(a);return a}
+function tool(p,x,y,z,w,word,color,fn){
+ let m=panel(p,x,y,z,w,w*.24,sign(word,black,color));clickable(m,'tap',fn,word);return m
+}
+function prop(p,x,y,z,c,label){
+ let m=group(x,y,z,p)
+ if(label==='BALL'){
+ shape(m,new T.IcosahedronGeometry(.105,1),0,0,0,1,1,1,c)
+ box(m,0,0,0,.19,.019,.09,cream)
+ }else{
+ box(m,0,0,0,.16,.22,.15,c);box(m,0,.14,0,.085,.07,.085,cream)
+ box(m,0,.012,0,.17,.075,.156,black)
+ }
+ let a=clickable(m,'prop',null,label);a.spawn=m.position.clone();a.vel=new V();a.parent=p;loose.push(a);return a
+}
+box(doorPivot,.65,1.22,0,1.3,2.44,.074,'#904d3b')
+for(let i=0;i<3;i++)box(doorPivot,.65,.46+i*.68,.054,.99,.43,.044,'#6c3833')
+clickable(doorPivot,'tap',()=>{openDoor=!openDoor},'Sliding door')
+panel(doorPivot,.66,1.78,.087,1.1,.24,sign('SLIDE',mint))
+box(doorPivot,1.12,1,.084,.07,.4,.06,amber)
+box(drawer,0,0,0,.62,.22,.72,'#b37253')
+box(drawer,0,.03,-.39,.34,.05,.05,cream)
+clickable(drawer,'tap',()=>{openDrawer=!openDrawer},'Open drawer')
+let drawerNote=panel(drawer,0,.13,-.07,.52,.17,sign('JUNE   /   FM',amber));drawerNote.rotation.x=-pi/2
+clickable(drawerNote,'tap',()=>{if(!state.secret){state.secret=true;credit(20,'Spare change');mail('JUNE','Found my old calling card? Look for purple jobs.');save();say('Found $20 and a note from June')}else say('June  /  Check your messages')})
+let cupboard=group(-2.37,2.21,3.75,apt)
+box(cupboard,0,0,0,1.96,.78,.39,wood)
+for(let d of [-1,1]){
+ let pivot=group(d*.96,0,-.23,cupboard)
+ box(pivot,-d*.48,0,0,.94,.74,.05,'#b66848')
+ box(pivot,-d*.81,0,-.054,.041,.31,.04,cream)
+ clickable(pivot,'tap',()=>{pivot.rotation.y=pivot.rotation.y?0:-d*1.36},'Cupboard')
+}
+let kitchen=prop(apt,-3.28,1.18,3.31,amber,'DRINK')
+let cupBall=prop(apt,-2.2,.61,-.2,orange,'BALL')
+let can=group(-3.24,0,-2.94,apt)
+shape(can,new T.CylinderGeometry(.35,.25,.53,12,1,true),0,.28,0,1,1,1,new T.MeshBasicMaterial({color:'#1f7b73',side:T.DoubleSide}))
+shape(can,new T.TorusGeometry(.35,.025,6,18),0,.55,0,1,1,1,mint).rotation.x=pi/2
+panel(can,0,.29,.33,.54,.15,sign('TOSS',mint))
+let bag=group(.84,.65,-.03,apt)
+box(bag,0,0,0,.37,.42,.25,'#824c33');box(bag,0,.24,0,.23,.1,.035,amber)
+clickable(bag,'tap',()=>openUI('kit'),'Bag')
+for(let [i,o] of sites.entries())if(i%7===1){
+ let p=group(o.x+2.45*Math.cos(o.a),0,o.z-2.45*Math.sin(o.a),scene,o.a)
+ vends.push(p)
+ box(p,0,1,-.1,1.04,2,.67,'#883049')
+ panel(p,0,1.73,.25,.93,.29,sign('BOWL  /  $6',cream,pink))
+ box(p,0,1.15,.26,.82,.76,.04,black)
+ for(let x of [-.26,0,.26])for(let y of [1,1.32])box(p,x,y,.3,.16,.22,.04,pick([orange,amber,mint]))
+ tool(p,0,.61,.31,.9,'PUSH   $6',mint,order)
+ let drink=prop(p,0,.28,.37,cyan,'DRINK');drink.kiosk=true
+ obstacles.push([p.position.x,p.position.z,.62])
+}
+function visibleTree(m){for(let p=m;p;p=p.parent)if(!p.visible)return false;return true}
+function aimObj(){
+ let best
+ for(let a of clickables){
+ if(a.done||heldBy.has(a)||!visibleTree(a.m)||task&&!a.work)continue
+ let hit=ray.intersectObject(a.m,true)[0]
+ if(hit&&hit.distance<4.8&&(!best||hit.distance<best.d))best={object3:a,d:hit.distance,point:hit.point}
+ }return best
+}
+function holdObj(h,hit){
+ let a=hit.object3;buzz(h)
+ if(a.type==='tap'){a.fn();h.special=true;return}
+ h.holding=a;heldBy.set(a,h);h.reach=hit.d
+ h.old=a.m.getWorldPosition(new V());h.speed=new V();a.flying=false
+ if(a.type==='prop'&&!a.work){scene.attach(a.m);h.reach=h===mouse?1.3:.36;h.grace=now+.14}
+}
+function moveObj(h,dt){
+ let a=h.holding;if(!a)return
+ let pt=ray.ray.at(h.reach,new V())
+ if(a.work){
+ let n=new V(0,0,1).applyQuaternion(task.p.quaternion),den=n.dot(ray.ray.direction)
+ if(den>-.07)return
+ let d=task.p.position.clone().sub(ray.ray.origin).dot(n)/den
+ pt=task.p.worldToLocal(ray.ray.at(d,new V()))
+ pt.x=T.MathUtils.clamp(pt.x,-1.32,1.32);pt.y=T.MathUtils.clamp(pt.y,.55,2.29)
+ if(a.type==='prop')a.m.position.set(pt.x,pt.y,.26)
+ else if(a.type==='knob'){a.m.rotation.z=T.MathUtils.clamp(Math.atan2(.62-pt.x,pt.y-1.34),-2.35,2.35)}
+ else if(a.type==='slide')a.m.position.x=pt.x
+ else a.m.position.y=pt.y
+ return
+ }
+ if(now>h.grace)h.speed.lerp(pt.clone().sub(h.old).divideScalar(Math.max(.008,dt)),.38)
+ a.m.position.copy(pt);h.old.copy(pt)
+}
+function releaseObj(h){
+ h.special=false
+ let a=h.holding;if(!a)return
+ h.holding=null;heldBy.delete(a)
+ if(a.work){checkWork(a);return}
+ a.flying=true;a.since=now;a.vel.copy(h.speed).clampLength(0,8)
+ if(h===mouse)a.vel.copy(ray.ray.direction).multiplyScalar(4.4).add(new V(0,2.1,0))
+ if(a.label==='DRINK'&&dist(a.m.position,head)<.65&&Math.abs(a.m.position.y-head.y)<.44){
+ state.energy=Math.min(100,state.energy+12);say('Cold drink   /   +12 energy');resetProp(a)
+ }
+}
+function resetProp(a){a.parent.add(a.m);a.m.position.copy(a.spawn);a.m.quaternion.identity();a.flying=false;a.vel.setScalar(0)}
+function touchMouse(e,first){
+ if(mapOpen)return false
+ ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam)
+ if(first){let hit=aimObj();if(hit){holdObj(mouse,hit);return true}}
+ if(mouse.holding)moveObj(mouse,.016)
+ return !!task
+}
+function physics(dt){
+ for(let a of loose)if(a.flying){
+ let p=a.m.position
+ a.vel.y-=9.8*dt;p.addScaledVector(a.vel,dt)
+ if(a.label==='BALL'&&p.y<.57&&p.y>.12&&a.vel.y<0&&Math.hypot(p.x-156.76,p.z+2.94)<.36){credit(4,'Basket');say('Basket!  +$4');resetProp(a);continue}
+ if(p.y<.1){p.y=.1;a.vel.y=Math.abs(a.vel.y)*.34;a.vel.x*=.74;a.vel.z*=.74}
+ if(now-a.since>2.6||dist(player,p)>6)resetProp(a)
+ }
+}
+function startWork(){
+ let o=goal,p=group(o.x+.43*Math.sin(o.a),0,o.z+.43*Math.cos(o.a),scene,o.a),kind=job[5]
+ let hint={pump:'Pull left lever DOWN, then turn the dial toward green',drawer:'Slide the hatch right, then pull the gold handle down',rack:'Hold each bottle and release it on the matching letter',clean:'Lift each can and release it in the green chute'}[kind]
+ task={p,kind,hint,n:0}
+ let dx=Math.sin(o.a),dz=Math.cos(o.a)
+ warp(o.x+2.64*dx,o.z+2.64*dz,o.a)
+ beacon.visible=false
+ box(p,0,1.36,-.13,2.86,1.97,.16,black)
+ panel(p,0,2.15,.003,2.68,.28,sign(hint,mint))
+ function item(m,type,i){let a=clickable(m,type,null);a.work=true;a.i=i;a.start=m.position.clone();return a}
+ if(kind==='rack'||kind==='clean'){
+ for(let i=0;i<3;i++){
+ let x=(i-1)*.88,c=[orange,mint,cyan][i],dest=kind==='rack'?(((i+1)%3)-1)*.88:0
+ if(kind==='rack'||i===0){
+ box(p,dest,1.65,.01,.67,.51,.05,kind==='rack'?c:mint)
+ panel(p,dest,1.65,.05,.53,.25,sign(kind==='rack'?'ABC'[i]:'CHUTE',cream))
+ }
+ let m=group(x,.91,.21,p);box(m,0,0,0,.35,.43,.28,c);box(m,0,.24,0,.18,.09,.16,cream)
+ panel(m,0,0,.15,.33,.15,sign(kind==='rack'?'ABC'[i]:'CAN',cream))
+ item(m,'prop',i).dest=dest
+ }
+ }else if(kind==='pump'){
+ box(p,-.67,1.32,0,.12,.96,.08,steel)
+ for(let y of [.85,1.78])box(p,-.67,y,.06,.43,.08,.05,y<1?mint:pink)
+ let knob=group(.62,1.34,.08,p)
+ shape(knob,new T.CylinderGeometry(.39,.39,.14,16),0,0,0,1,1,1,steel).rotation.x=pi/2
+ box(knob,0,.22,.12,.058,.34,.06,cream)
+ box(p,1.1,1.34,.09,.13,.16,.11,mint)
+ item(box(p,-.67,1.77,.16,.5,.21,.24,orange),'lever',0)
+ item(knob,'knob',1)
+ }else{
+ box(p,0,1.36,.04,1.89,1.06,.08,plum)
+ let m=box(p,-.48,1.36,.21,.97,1.09,.15,steel)
+ item(m,'slide',0)
+ let handle=box(p,-.48,1.61,.11,.46,.21,.09,amber);handle.visible=false;item(handle,'lever',1)
+ panel(p,.56,1.36,.1,.69,.21,sign('SLIDE  >',mint))
+ }
+ p.updateMatrixWorld(true)
+}
+function checkWork(a){
+ if(!task)return
+ let ok=a.type==='prop'?Math.abs(a.m.position.x-a.dest)<.4&&Math.abs(a.m.position.y-1.65)<.37:a.i===task.n&&(a.type==='slide'?a.m.position.x>.36:a.type==='knob'?Math.abs(a.m.rotation.z+pi/2)<.65:a.m.position.y<1.11)
+ if(!ok){a.m.position.copy(a.start);a.m.rotation.z=0;return}
+ a.done=true;task.n++
+ if(a.type==='prop')a.m.visible=false
+ if(a.type==='slide'){a.m.position.x=.55;clickables.find(x=>x.work&&x.i===1).m.visible=true}
+ if(task.n===(a.type==='prop'?3:2)){stopWork();finish()}
+}
+function stopWork(){
+ if(!task)return
+ for(let h of [...hands,mouse])if(h.holding?.work){heldBy.delete(h.holding);h.holding=null}
+ task.p.traverse(m=>{if(m.material?.map){m.material.map.dispose();m.material.dispose()}if(m.geometry&&m.geometry!==plane&&m.geometry!==geometry)m.geometry.dispose()})
+ task.p.removeFromParent();clickables=clickables.filter(a=>!a.work);task=null;beacon.visible=true
+}
+
 const ray=new T.Raycaster(),mouse={name:'mouse'},surface=ctx
-function openUI(type){
- mode=type;mapOpen=true;dirty=true;until=0
+function openUI(type){if(riding)park();if(task)stopWork();if(washing)endWash();if(type==="offers")rollOffers();
+ let portrait=type==='phone'
+ if(map.width!==(portrait?580:960)){
+ map.width=portrait?580:960;map.height=portrait?970:800;map.style.width=portrait?'min(89vw,53vh)':''
+ mapTexture.dispose();mapTexture.needsUpdate=true
+ }
+ mode=type;mapOpen=true;handheld=type==="phone"&&vr&&!state.prefs.static;bigMap.scale.set(portrait?.65:1.34,portrait?1.087:1.117,1);dirty=true;until=0
  let seed=state.next+state.count*7
  scratch={selected:-1,wire:[],sort:[],entry:'',code:String(1372+(seed*191)%8471),dial:.18,frequency: .41+(seed%9)*.058,game:false,hits:0,cell:2,confirm:false}
  bigMap.position.set(-Math.sin(heading),-.06,-Math.cos(heading)).multiplyScalar(1.19).add(head);bigMap.rotation.y=heading
  bigMap.visible=vr;map.hidden=vr;bigMap.updateMatrixWorld(true)
  drawMap()
 }
-function closeUI(){mapOpen=false;mode='';map.hidden=true;bigMap.visible=false;buttons=[];mouse.drag=null;for(let h of hands)h.drag=null;prevTime=-1}
-function toggle(){if(washing){endWash();say("Washer stowed");return}if(mapOpen)closeUI();else openUI(inside||'city')}
+function closeUI(){handheld=false;mapOpen=false;mode='';map.hidden=true;bigMap.visible=false;buttons=[];mouse.drag=null;for(let h of hands)h.drag=null;prevTime=-1}
+function toggle(){if(task){stopWork();return}if(washing){endWash();say("Washer stowed");return}if(mapOpen)closeUI();else openUI(inside||'city')}
 function rect(x,y,w,h,col,r=10){ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function txt(t,x,y,size=29,c=cream,w=860){write(ctx,t,x,y,size,c,w)}
 function btn(x,y,w,h,text,fn,c=mint,sub=''){
@@ -662,12 +989,22 @@ function btn(x,y,w,h,text,fn,c=mint,sub=''){
 function drawMap(){
  dirty=false;buttons=[]
  let c=ctx,b=scratch
+ if(mode==='phone'){
+ rect(0,0,580,970,black,0)
+ rect(0,0,580,115,'#152738',0)
+ txt('NIGHTLINE',148,51,40,mint,253)
+ txt('$'+state.cash,337,52,29,cream,111)
+ btn(417,20,145,66,'CLOSE',closeUI,pink)
+ apps(mode,b)
+ txt(now<until?notice:'X  /  phone      B  /  GPS      Y  /  ride',290,930,24,amber,540)
+ mapTexture.needsUpdate=true;return
+ }
  rect(0,0,960,800,'#0b111c',0);rect(0,0,960,93,'#192032',0)
- let titles={city:'CITY LINK',home:'APARTMENT 13',shop:'VOLT MARKET',arcade:'REFLEX',pin:'SAFE LOCK',sort:'SORT FREIGHT',wire:'GRID REPAIR',tune:'RADIO LINK'}
- txt(titles[mode],246,49,46,mint,425);txt('$'+state.cash,615,47,38,amber,160)
- btn(743,12,197,67,'CLOSE',closeUI,pink)
+ let titles={phone:'NIGHTLINE',offers:'DISPATCH',inbox:'MESSAGES',wallet:'ACCOUNT',kit:'BACKPACK',stats:'PROFILE',ride:'RIDE',options:'SETTINGS',album:'PHOTOS',city:'CITY LINK',home:'APARTMENT 13',shop:'VOLT MARKET',arcade:'REFLEX',pin:'SAFE LOCK',sort:'SORT FREIGHT',wire:'GRID REPAIR',tune:'RADIO LINK'}
+ txt(titles[mode],223,49,43,mint,407);txt('$'+state.cash,648,47,34,amber,150)
+ btn(743,12,197,67,'CLOSE',closeUI,pink);if(mode!=='phone')btn(443,12,117,67,'APPS',()=>openUI('phone'),cyan)
  let help=vr?'Point and trigger    /    B to close':'Click to select    /    M to close'
- if(mode==='city'){
+ if(phoneTabs.includes(mode)){help=apps(mode,b)}else if(mode==='city'){
  let dest=destination()
  c.save();c.beginPath();c.rect(12,153,561,514);c.clip();c.translate(299,409);c.scale(5.14,5.14)
  for(let q of blocks){c.fillStyle='#313445';c.fillRect(q.x-6.5,q.z-6.5,13,13)}
@@ -678,13 +1015,13 @@ function drawMap(){
  c.translate(player.x,player.z);c.rotate(-heading);c.fillStyle=cream;c.beginPath();c.moveTo(0,-2.55);c.lineTo(1.6,1.7);c.lineTo(0,1);c.lineTo(-1.6,1.7);c.fill();c.restore()
  rect(0,93,960,58,black,0);rect(0,667,960,100,black,0);rect(579,105,381,574,black,0)
  txt('N ↑    /    '+area(player),294,125,26,cream,539)
- txt('JOB '+(state.next+1)+' / 30    •    $'+job[4],764,139,29,amber,343)
+ txt('JOB '+(state.next+1)+' / '+jobs.length+'    •    $'+job[4],764,139,29,amber,343)
  txt(job[2],764,183,31,cream,343)
  btn(599,211,342,91,'JOB  /  '+goal.name,()=>navigate('work'),amber,state.loaded?'Deliver or service':'Pick up')
  btn(599,317,342,79,'H   Apartment 13',()=>navigate('home'))
  btn(599,409,342,79,'$   Volt Market',()=>navigate('shop'),amber)
  btn(599,501,342,79,'METRO   '+(owns(3)?'FREE':'$8'),travel,cyan,'Ride to selected route')
- btn(599,593,342,70,state.loaded?'JOB ACTIVE':'NEXT CONTRACT',()=>{if(state.loaded){say('Finish the current job first');return}state.next=(state.next+1)%30;refresh();nav='work';save();info()},violet)
+ btn(599,593,342,70,'CONTRACTS',()=>openUI('offers'),violet)
  txt('ROUTE   /   '+dest.name+'    •    '+Math.round(distance)+' m',287,690,27,mint,540)
  txt('TAPES  '+state.found.length+'/12    /    '+state.count+' JOBS',767,693,24,pink,358)
  help=job[3]
@@ -755,11 +1092,11 @@ function drawMap(){
  mapTexture.needsUpdate=true
 }
 function line(x,y,u,v,c){ctx.strokeStyle=c;ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()}
-function travel(){
+function travel(){if(inside){say("Exit to the street to travel");return}
  let fee=owns(3)?0:8
  if(state.cash<fee){say('You need $8 or a metro pass');return}
  let a=destination(),p={x:a.x+2.14*Math.sin(a.a),z:a.z+2.14*Math.cos(a.a)}
- state.cash-=fee;closeUI();warp(p.x,p.z,a.a);save();say('Arrived   /   '+a.name)
+ if(fee)charge(fee,'Metro');closeUI();warp(p.x,p.z,a.a);save();say('Arrived   /   '+a.name)
 }
 function pressAt(h,x,y){
  let b=buttons.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h)
@@ -794,13 +1131,13 @@ function aimRoom(){
  }
  return best
 }
-window.onkeydown=e=>{if(e.repeat||vr)return;keys[e.code]=true;if(e.code==='KeyE')use();if(e.code==='KeyM')toggle();if(e.code==='Escape')closeUI()}
+window.onkeydown=e=>{if(e.repeat||vr)return;keys[e.code]=true;if(e.code==='KeyP')phoneKey();if(e.code==='KeyR')ride();if(e.code==='KeyF')flash();if(e.code==='Space'&&riding)park();if(e.code==='KeyE')use();if(e.code==='KeyM')toggle();if(e.code==='Escape'){if(task)stopWork();if(washing)endWash();closeUI()}}
 window.onkeyup=e=>keys[e.code]=false
 window.onblur=()=>{keys={};drag=false;drop(mouse);save()}
 window.addEventListener('pagehide',save)
-s.canvas.onpointerdown=e=>{if(vr||mapOpen)return;if(washing){mouse.jet=true;s.canvas.setPointerCapture(e.pointerId);jetMouse(e);return}drag=true;moved=0;s.canvas.setPointerCapture(e.pointerId)}
-s.canvas.onpointermove=e=>{if(mouse.jet&&washing){jetMouse(e);return}if(!drag||vr)return;moved+=Math.abs(e.movementX)+Math.abs(e.movementY);yaw-=e.movementX*.004;pitch=T.MathUtils.clamp(pitch-e.movementY*.004,-1.42,1.42);orient()}
-s.canvas.onpointerup=e=>{
+s.canvas.onpointerdown=e=>{if(vr||mapOpen)return;if(touchMouse(e,true)){s.canvas.setPointerCapture(e.pointerId);return}if(washing){mouse.jet=true;s.canvas.setPointerCapture(e.pointerId);jetMouse(e);return}drag=true;moved=0;s.canvas.setPointerCapture(e.pointerId)}
+s.canvas.onpointermove=e=>{if(mouse.holding||mouse.special){touchMouse(e,false);return}if(mouse.jet&&washing){jetMouse(e);return}if(!drag||vr)return;moved+=Math.abs(e.movementX)+Math.abs(e.movementY);yaw-=e.movementX*.004;pitch=T.MathUtils.clamp(pitch-e.movementY*.004,-1.42,1.42);orient()}
+s.canvas.onpointerup=e=>{if(mouse.holding||mouse.special){touchMouse(e,false);releaseObj(mouse);return}
  if(mouse.jet){mouse.jet=false;return}
  if(drag&&moved<6&&!vr&&!mapOpen){
  ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam)
@@ -808,7 +1145,7 @@ s.canvas.onpointerup=e=>{
  if(hit)hit.action.fn();else use()
  }drag=false
 }
-function uv(e){let r=map.getBoundingClientRect();return [(e.clientX-r.left)*960/r.width,(e.clientY-r.top)*800/r.height]}
+function uv(e){let r=map.getBoundingClientRect();return [(e.clientX-r.left)*map.width/r.width,(e.clientY-r.top)*map.height/r.height]}
 map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);pressAt(mouse,...uv(e))}
 map.onpointermove=e=>dragTo(mouse,...uv(e))
 map.onpointerup=e=>{if(mapOpen){dragTo(mouse,...uv(e));drop(mouse)}}
@@ -821,9 +1158,20 @@ check();navigator.xr?.addEventListener('devicechange',check)
 vrButton.onclick=async()=>{try{await s.enterVR()}catch{vrButton.textContent='Retry VR'}}
 let hands=['left','right'].map((name,i)=>{
  let p=group(0,0,0,rig);p.visible=false
- box(p,0,0,.04,.095,.083,.17,'#212334');box(p,0,0,.112,.106,.096,.044,i?orange:mint)
- for(let j=0;j<4;j++)box(p,(j-1.5)*.023,0,-.054,.02,.072,.065,'#383749')
- box(p,i?-.05:.05,0,.01,.04,.06,.09,'#474457')
+ let glove=group(0,0,.016,p)
+ box(glove,0,0,.04,.093,.067,.134,'#171926')
+ box(glove,0,.034,.036,.075,.009,.068,'#424859')
+ box(glove,0,0,.11,.101,.084,.037,i?orange:mint)
+ for(let j=0;j<4;j++){
+ let k=(j-1.5)*.022
+ box(glove,k,0,-.037,.019,.053,.044,'#343645')
+ box(glove,k,-.007,-.061,.018,.032,.018,'#c18065')
+ box(glove,k,.025,-.011,.014,.011,.022,'#696976')
+ }
+ box(glove,i?-.05:.05,0,.01,.036,.052,.086,'#303343').rotation.y=i?.27:-.27
+ box(glove,i?-.061:.061,0,-.031,.025,.041,.022,'#cb896d')
+ batch(glove)
+
  let beam=box(p,0,0,-.5,.003,.003,1,new T.MeshBasicMaterial({color:mint,depthTest:false,transparent:true}));beam.renderOrder=110
  let dot=shape(p,new T.SphereGeometry(.011,10,6),0,0,-1,1,1,1,new T.MeshBasicMaterial({color:cream,depthTest:false,transparent:true}));dot.renderOrder=111
  return {name,p,beam,dot}
@@ -831,6 +1179,258 @@ let hands=['left','right'].map((name,i)=>{
 let screen=tex(768,256,()=>{},{fog:false}),watch=panel(scene,0,0,0,.43,.143,screen),wc=screen.map.image.getContext('2d')
 watch.visible=false
 let packet=group(0,-.085,-.08,hands[1].p);box(packet,0,0,0,.18,.12,.15,'#b36232');box(packet,0,0,0,.036,.125,.154,amber)
+// Sidewalk activity and props
+let cityLife=group(),pets=[],smoke=[],kiosks=[]
+function localPerson(p,x,z,coat,sitting=false){
+ let m=group(x,sitting?-.32:0,z,p)
+ box(m,0,1.03,0,.48,.64,.28,coat)
+ box(m,0,1.56,0,.33,.37,.31,pick(['#9a5b40','#cc8e72','#7a4433']))
+ box(m,0,1.74,0,.36,.16,.36,black)
+ for(let d of [-1,1]){
+ box(m,.11*d,1.56,.16,.04,.044,.02,black)
+ box(m,d*.293,1,.032,.11,.58,.17,coat)
+ if(sitting)box(m,d*.13,.8,.2,.19,.17,.45,steel)
+ box(m,d*.13,sitting?.55:.43,sitting?.35:0,.19,sitting?.45:.74,.21,steel)
+ }
+ return m
+}
+for(let i=0;i<sites.length;i+=4){
+ let o=sites[i],p=group(o.x+4.1*Math.cos(o.a),0,o.z-4.1*Math.sin(o.a),cityLife,o.a)
+ if(i%16===0){
+ box(p,0,.43,0,1.87,.14,.52,'#744631');box(p,0,.78,-.2,1.88,.34,.12,wood)
+ for(let k of [-1,1])box(p,k*.77,.23,0,.08,.45,.47,black)
+ localPerson(p,.24,0,plum,true)
+ }else if(i%16===4){
+ let a=localPerson(p,-.37,0,'#526071');a.rotation.y=1.28
+ let b=localPerson(p,.53,0,'#8d4951');b.rotation.y=-1.28
+ }else if(i%16===8){
+ let shade=box(p,0,1.19,0,2.25,.09,1.4,'#5a6563');shade.rotation.x=.21
+ box(p,0,.34,0,1.85,.63,.74,'#705044')
+ box(p,-.71,.34,.45,.32,.5,.23,amber)
+ localPerson(p,.36,.16,'#796d59',true)
+ }else{
+ localPerson(p,0,-.21,hot)
+ box(p,0,.53,.26,1.66,1,.55,'#813b3b')
+ for(let d of [-1,1])box(p,d*.81,1.29,.13,.06,2.23,.06,steel)
+ for(let j=-3;j<4;j++)box(p,j*.27,2.25,.16,.273,.15,1.25,j%2?cream:orange)
+ for(let j=0;j<3;j++)box(p,-.44+.43*j,1.11,.3,.3,.17,.23,amber)
+ let board=group(0,.68,.56,p);kiosks.push(board)
+ tool(board,0,0,0,1.42,'NOODLES $6',amber,order)
+ }
+}
+for(let i=0;i<12;i++){
+ let o=sites[i*6],p=group(o.x,0,o.z,scene,o.a),m=group(0,0,1.03,p)
+ let c=i%2?'#a66b4d':'#565462';m.scale.setScalar(i%2?.72:1)
+ box(m,0,.32,0,.56,.28,.25,c);box(m,.29,.49,0,.26,.27,.24,c)
+ box(m,.425,.45,0,.1,.09,.13,black)
+ for(let d of [-1,1]){
+ box(m,.29,.66,d*.09,.09,.12,.07,c)
+ for(let x of [-.19,.18])box(m,x,.14,.074*d,.075,.28,.06,c)
+ }
+ box(m,-.35,.46,0,.064,.38,.06,c).rotation.z=.42
+ batch(m);pets.push({p,m})
+ let v=group(o.x+1.8*Math.sin(o.a),0,o.z+1.8*Math.cos(o.a))
+ for(let j=0;j<4;j++)panel(v,0,.1,0,.62,.52,new T.MeshBasicMaterial({map:glowMap,color:'#c8d4ee',opacity:.1,transparent:true,depthWrite:false}))
+ smoke.push(v)
+}
+for(let o of sites.filter((_,i)=>i%13===0)){
+ let p=group(o.x-2.1*Math.cos(o.a),0,o.z+2.1*Math.sin(o.a),cityLife,o.a)
+ for(let d of [-1,1]){
+ shape(p,new T.TorusGeometry(.31,.044,5,12),d*.49,.33,0,1,1,1,black)
+ cable(p,0,.41,0,d*.49,.33,0,.07,orange)
+ cable(p,0,.77,0,d*.49,.33,0,.06,orange)
+ }
+ box(p,.44,.69,0,.047,.77,.04,steel);box(p,.44,1.07,0,.07,.06,.55,black)
+ box(p,0,.82,0,.31,.07,.14,black)
+}
+// Keep interaction panels separate from the static mesh batches.
+for(let a of kiosks)scene.attach(a)
+batch(cityLife)
+function streetMotion(t){
+ cityLife.visible=!inside
+ for(let k of kiosks){k.visible=!inside;if(dist(player,k.position)<3.1&&!inside)nearby=k}
+ for(let [i,{p,m}] of pets.entries()){
+ p.visible=!inside&&dist(p.position,player)<19&&!state.prefs.simple
+ if(!p.visible)continue
+ m.position.x=2.8*Math.sin(t*.59+i);m.rotation.y=Math.cos(t*.59+i)<0?pi:0;m.position.y=.038*Math.abs(Math.sin(t*6))
+ }
+ for(let p of smoke){
+ p.visible=!inside&&dist(p.position,player)<13&&!state.prefs.simple
+ if(p.visible){p.rotation.y=heading;p.children.forEach((m,i)=>{let u=(i*.25+t*.44)%1;m.position.set(.21*Math.sin(t+u*4),u*1.45,0);m.material.opacity=.24*(1-u)})}
+ }
+}
+
+const phoneTabs=['phone','offers','inbox','wallet','kit','stats','ride','options','album']
+const device=group(0,0,0,bigMap)
+let shell=box(device,0,0,-.025,1.09,1.115,.042,new T.MeshBasicMaterial({color:'#354055',transparent:true,depthTest:false}));shell.renderOrder=98
+let shade=box(device,0,0,-.013,1.077,1.099,.021,new T.MeshBasicMaterial({color:'#080b12',transparent:true,depthTest:false}));shade.renderOrder=99
+let bar=box(device,0,.524,.002,.18,.008,.002,new T.MeshBasicMaterial({color:mint,transparent:true,depthTest:false}));bar.renderOrder=102
+function phonePose(){
+ let h=hands[0];if(!h.p.visible||!handheld)return
+ let pos=h.p.getWorldPosition(new V());pos.y+=.172
+ let v=pos.sub(head);v.y=T.MathUtils.clamp(v.y,-.34,.23)
+ let f=new V(-Math.sin(heading),0,-Math.cos(heading))
+ if(v.dot(f)<.38)v.addScaledVector(f,.38-v.dot(f))
+ bigMap.position.copy(head).add(v);bigMap.lookAt(head);bigMap.scale.set(.236,.395,1);bigMap.updateMatrixWorld(true)
+}
+function phoneKey(){if(mapOpen){closeUI();return}openUI('phone')}
+function apps(tab,b){
+ let help='Select an app   /   B close   /   X phone   /   Y scooter'
+ if(tab==='phone'){
+ let list=[['City map','Routes & metro','city'],['Dispatch',state.loaded?'On a job':'Find work','offers'],['Messages','June & contacts','inbox'],['Wallet','Recent activity','wallet'],['Backpack',state.meals+' meals','kit'],['Profile','Rep '+state.rep,'stats'],['Market','Order gear','shop'],['Ride',state.scooter?'Owned':state.rides+' trial rides','ride'],['Camera','Capture & view','album'],['Apartment',inside==='home'?'Home controls':'Set route','home'],['Flashlight',lit?'On':'Off','lamp'],['Settings','Comfort & display','options']]
+ txt(area(player)+'     /     FOOD '+Math.ceil(state.sat)+'     /     ENERGY '+Math.ceil(state.energy),290,137,23,cream,534)
+ for(let [i,[n,desc,a]] of list.entries())btn(16+277*(i%2),177+Math.floor(i/2)*120,268,107,n,()=>{
+ if(a==='lamp'){flash();return}
+ if(a==='home'&&inside!=='home'){navigate('home');return}
+ if(a==='city'&&inside){leave();openUI('city');return}
+ openUI(a)
+ },[mint,amber,violet,cyan][i%4],desc)
+ }else if(tab==='offers'){
+ txt('Now   /   '+job[2]+'  •  '+(state.loaded?'In transit':'Assigned'),477,135,28,cream)
+ if(!b.list)b.list=rollOffers()
+ b.list.forEach((i,k)=>{
+ let [a,d,label,story,pay,kind]=jobs[i],o=sites[a],l=dist(o,sites[d]),y=166+k*137
+ let col=storyIDs.includes(i)?violet:k%2?cyan:mint
+ rect(22,y,916,124,'#182231')
+ txt(label+'    /    $'+pay+'    •    '+(l>54?'Hard':l>28?'Medium':'Easy'),367,y+25,28,col,654)
+ txt((storyIDs.includes(i)?'June at ':'')+o.name+'  #'+(a+10)+'  →  '+sites[d].name+'    /    '+Math.round(l)+' m',367,y+62,23,cream,655)
+ txt(requirements[kind]+' included   •   '+(32+Math.round(l*.93)+(owns(2)?30:0))+'s for tip   •   '+area(o),367,y+97,22,'#a8bccd',650)
+ btn(724,y+15,199,94,b.switch===i?'Confirm':'Accept',()=>{if(state.loaded&&b.switch!==i){b.switch=i;say('Confirm to abandon your loaded job');return}changeJob(i)},col)
+ })
+ btn(26,590,432,93,'DECLINE & REFRESH',()=>{state.cycle++;b.list=rollOffers();b.confirm=false;save()},cyan)
+ btn(478,590,453,93,b.confirm?'CONFIRM CANCEL':'ABANDON JOB',abandon,pink)
+ help='Purple jobs follow June’s story. Timers only affect tips.'
+ }else if(tab==='wallet'||tab==='inbox'){
+ let list=tab==='wallet'?state.history:state.mail
+ if(!list.length)txt('Your first payment will appear here.',480,276)
+ list.forEach(([a,d],i)=>{
+ let y=116+i*(tab==='wallet'?94:113);rect(29,y,900,tab==='wallet'?84:101,'#1b2533')
+ if(tab==='wallet'){txt(d,339,y+42,30,cream,575);txt((a>0?'+':'−')+'$'+Math.abs(a),768,y+42,33,a>0?mint:pink)}
+ else{txt(a,480,y+26,24,violet);txt(d,480,y+69,26,cream,850)}
+ })
+ }else if(tab==='kit'){
+ txt('Food  '+Math.ceil(state.sat)+'%      •      Energy  '+Math.ceil(state.energy)+'%',480,171,40)
+ btn(38,237,428,107,'EAT   /   '+state.meals,eat,mint,'Restore 50 food')
+ btn(495,237,428,107,'ORDER   /   $6',order,amber,'One noodle bowl')
+ txt('Gear  /  '+(state.owned.map(i=>gear[i][0]).join('   •   ')||'None yet'),480,409,27,cream)
+ txt(state.loaded?'Carrying    •    '+job[2]:'Nothing in transit',480,478,29,cyan)
+ btn(38,546,428,105,'FLASHLIGHT',flash,amber,lit?'Turn off':'Turn on')
+ btn(495,546,428,105,'GO HOME',()=>navigate('home'),violet,'Rest to recover energy')
+ help='Low food or energy slows you down. You can always walk.'
+ }else if(tab==='stats'){
+ ;[['Reputation',state.rep],['Heat',state.heat],['Underground',state.noir+' / 7'],['Jobs done',state.count],['Tapes',state.found.length+' / 12'],['Best arcade',state.score]].forEach(([n,v],i)=>{let x=36+(i%2)*453,y=136+Math.floor(i/2)*156;rect(x,y,434,137,'#1c2534');txt(n,x+217,y+37,28,cream);txt(String(v),x+217,y+94,42,i===1?pink:mint)})
+ txt('Food '+Math.ceil(state.sat)+'   •   Energy '+Math.ceil(state.energy),480,657,35)
+ help='Regular jobs lower heat. Underground jobs earn extra reputation.'
+ }else if(tab==='ride'){
+ txt('S / 03    NIGHT RUNNER',480,169,45,mint)
+ txt('Grip both handles. Push the left stick forward to accelerate.',480,259,29)
+ txt('Pull one hand back to steer. Release the stick to brake.',480,317,29)
+ txt('Desktop  /  W and S throttle  •  A and D steer  •  R park',480,392,27,cyan)
+ btn(39,478,426,125,state.scooter?'RIDE':state.rides?'FREE RIDE  /  '+state.rides:'RENT   /   $5',ride)
+ btn(490,478,426,125,state.scooter?'OWNED':'BUY   /   $220',()=>{if(!state.scooter&&state.cash>=220){charge(220,'Night Runner');state.scooter=true;save();say('Night Runner purchased')}else say(state.scooter?'Already yours':'Need $220')},amber)
+ help='Outside only. Y to start or park. A also parks.'
+ }else if(tab==='options'){
+ for(let [i,[key,label]] of [['slow','Reduced ride speed'],['dry','Hide rain'],['noBuzz','Disable vibration'],['static','Floating phone'],['simple','Reduced crowds'],['pause','Pause hunger & energy']].entries()){
+ btn(32+i%2*454,145+Math.floor(i/2)*166,437,138,label,()=>{state.prefs[key]=!state.prefs[key];save()},state.prefs[key]?mint:cyan,state.prefs[key]?'ON':'OFF')
+ }
+ help='Floating phone keeps the menu steady in front of you.'
+ }else if(tab==='album'){
+ if(state.album.length){
+ if(!albumImage||albumImage.dataset.i!==state.album[0].slice(-60)){
+ albumImage=new Image();albumImage.dataset.i=state.album[0].slice(-60);albumImage.onload=()=>dirty=true;albumImage.src=state.album[0]
+ }
+ if(albumImage.naturalWidth)ctx.drawImage(albumImage,136,119,688,387)
+ }else txt('Look toward a scene and take your first photo.',480,297,35)
+ btn(56,552,404,117,'TAKE PHOTO',()=>{closeUI();snapPhoto=true},mint)
+ btn(494,552,404,117,'NEXT   /   '+state.album.length,()=>{if(state.album.length>1){state.album.push(state.album.shift());albumImage=null;save()}},amber)
+ help='Last four photos saved on this device.'
+ }
+ return help
+}
+function capture(){
+ snapPhoto=false
+ let rt=new T.WebGLRenderTarget(480,270),lens=new T.PerspectiveCamera(67,16/9,.08,110)
+ lens.position.copy(head);lens.rotation.order='YXZ';lens.rotation.y=heading;lens.rotation.x=vr?Math.asin(T.MathUtils.clamp(forward.y,-1,1)):pitch
+ let prior=renderer.getRenderTarget(),en=renderer.xr.enabled
+ let hidden=[watch,...hands.map(h=>h.p),...arrows].map(m=>[m,m.visible]);hidden.forEach(([m])=>m.visible=false)
+ try{
+ renderer.xr.enabled=false;renderer.setRenderTarget(rt);renderer.render(scene,lens)
+ let data=new Uint8Array(480*270*4);renderer.readRenderTargetPixels(rt,0,0,480,270,data)
+ let a=document.createElement('canvas');a.width=480;a.height=270
+ let c=a.getContext('2d'),im=c.createImageData(480,270)
+ for(let i=0;i<data.length;i++){let v=data[i]/255;im.data[(269-Math.floor(i/1920))*1920+i%1920]=i%4===3?255:255*(v<.00313?v*12.92:1.055*v**.41667-.055)}
+ c.putImageData(im,0,0);state.album.unshift(a.toDataURL('image/jpeg',.76));state.album.length=Math.min(4,state.album.length);albumImage=null;save();say('Photo saved  /  Camera')
+ }catch{say('Camera unavailable')}finally{renderer.setRenderTarget(prior);renderer.xr.enabled=en;hidden.forEach(([m,v])=>m.visible=v);rt.dispose()}
+}
+let scooter=group(),bars=group(0,1.04,-.48,scooter)
+box(scooter,0,.12,-.1,.26,.09,1.16,black);box(scooter,0,.56,-.48,.066,.96,.077,orange)
+box(bars,0,0,0,.74,.048,.058,'#727582')
+for(let d of [-1,1]){box(bars,d*.31,0,0,.18,.063,.072,mint);shape(scooter,new T.CylinderGeometry(.15,.15,.077,12),0,.15,-.1+d*.54,1,1,1,black).rotation.z=pi/2}
+box(bars,0,.035,0,.2,.097,.122,black);box(bars,0,.086,0,.15,.01,.083,mint)
+scooter.visible=false
+let steering=0,ridingYaw=0
+function park(){riding=scooter.visible=false;velocity=0;steering=0;say('Scooter parked')}
+function ride(){
+ if(riding){park();return}
+ if(inside||washing||task){say('Finish the task and return to the street');return}
+ if(!state.scooter){
+ if(state.rides)state.rides--
+ else if(state.cash>=5)charge(5,'Scooter rental')
+ else{say('You need $5 to rent a scooter');return}
+ }
+ closeUI();save();riding=scooter.visible=true;ridingYaw=heading;velocity=0
+ hands.forEach(h=>h.grasp=false);say('Hold both grips and push left stick forward')
+}
+function steerHand(h,g){h.grasp=!!g.buttons[1]?.pressed}
+function drive(x,z,dt,eye){
+ let turn=x
+ if(vr&&hands.every(h=>h.grasp&&h.p.visible)){
+ let [l,r]=hands.map(h=>h.p.position)
+ turn=T.MathUtils.clamp((r.z-l.z)*4.1,-1,1)
+ }
+ steering=T.MathUtils.damp(steering,turn,9,dt)
+ velocity=T.MathUtils.damp(velocity,-z*(state.prefs.slow?3.65:6.8),z?3.7:8,dt)
+ let a=-steering*dt*1.85
+ let pivot=eye.clone();pivot.y=0;rig.position.add(pivot.clone().applyQuaternion(rig.quaternion))
+ ridingYaw+=a;heading+=a;yaw+=a;orient();rig.position.sub(pivot.applyQuaternion(rig.quaternion))
+ return new V(-Math.sin(ridingYaw),0,-Math.cos(ridingYaw)).multiplyScalar(velocity*dt)
+}
+let lamp=panel(scene,0,0,0,1.7,1.7,new T.MeshBasicMaterial({map:glowMap,color:'#ffedb5',transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.7}))
+let torch=box(hands[1].p,0,0,-.14,.066,.064,.23,black)
+box(hands[1].p,0,.035,-.01,.043,.009,.035,amber)
+function flash(){lit=!lit;say(lit?'Flashlight on':'Flashlight off')}
+const scan=new T.Raycaster(),lightDir=new V()
+function lampTick(){
+ lamp.visible=torch.visible=lit&&!mapOpen&&!task&&!washing
+ if(!lamp.visible)return
+ let src=vr&&hands[1].p.visible?hands[1].p:cam
+ let org=src.getWorldPosition(new V());src.getWorldDirection(lightDir);if(src!==cam)lightDir.negate()
+ scan.set(org,lightDir);scan.far=9
+ let hit=scan.intersectObject(inside?room:town,true).find(r=>!r.object.material.transparent&&visibleTree(r.object))
+ if(!hit){lamp.visible=false;return}
+ lamp.position.copy(hit.point).addScaledVector(lightDir,-.055);let normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
+ lamp.lookAt(normal.add(lamp.position));lamp.scale.setScalar(.7+hit.distance*.52)
+}
+const advert=[sign('NO SLEEP   /   FM',pink),sign('JUNE IS LISTENING',mint),sign('RIDE   /   S03',amber)]
+function systems(t,dt,move){
+ if(snapPhoto)capture()
+ if(!mapOpen&&!state.prefs.pause){
+ state.sat=Math.max(0,state.sat-dt*.075);state.energy=Math.max(0,state.energy-dt*.034-move.length()*(riding?.006:.032))
+ }
+ if(riding){scooter.position.set(player.x,0,player.z);scooter.rotation.y=ridingYaw;bars.rotation.y=-steering*.48}
+ device.visible=mode==="phone"
+ if(handheld&&!hands[0].p.visible){handheld=false;bigMap.scale.set(.65,1.087,1)}
+ shower.visible=!inside&&!state.prefs.dry
+ blinkRed.color.set(Math.sin(t*3)>0?'#ff3548':'#581f30');blinkBlue.color.set(Math.sin(t*3)<0?'#5a97ff':'#19235a')
+ billboards.forEach((b,i)=>b.material=advert[Math.floor(t/5+i)%3])
+ nearby=null
+ for(let p of vends){let d=dist(p.position,player);p.visible=!inside&&d<17;if(d<3.4)nearby=p}
+ doorPivot.position.x=T.MathUtils.damp(doorPivot.position.x,openDoor?.64:1.93,8,dt)
+ drawer.position.z=T.MathUtils.damp(drawer.position.z,openDrawer?2.76:3.3,9,dt)
+ streetMotion(t);physics(dt);lampTick()
+}
+if(!state.mail.length){mail('JUNE','They buried the wrong tape. Find my purple contracts in Dispatch.');mail('RUST COURIER','X opens Nightline. B opens GPS. Y starts the scooter. Press A at a locker.')}
+
 let head=new V(),forward=new V(),prevTime=-1,lastSave=0,fps=0,frames=0,ft=0
 function tickExtras(t,dt){
  train.position.x=(t*8)%158-79
@@ -861,16 +1461,19 @@ function info(){
  if(washing)text='Hold and sweep  /  '+Math.floor(washed*100/512)+'% of 80%  /  '+(vr?'B':'M')+' cancel'
  else if(now<until)text=notice
  let tip=state.loaded&&state.remaining>0?'   +$8  '+Math.ceil(state.remaining)+'s':''
+ if(task)text=task.hint
+ if(riding)text='Ride  /  '+Math.round(Math.abs(velocity)*3.6)+' km/h   •   '+(vr?'Grip to steer   A park':'WASD   R park')
+ if(nearby&&!near&&!task&&!inside&&!mapOpen&&!riding&&now>=until)text='Aim at the food machine   /   $6'
  $('#prompt').textContent=mapOpen?'':text
  $('footer').style.display=mapOpen?'none':''
  $('#job').textContent=title
- $('#status').textContent=saveFailed?'Local save unavailable':'$'+state.cash+'   /   '+state.count+' jobs   /   '+(inside?'Indoors':area(player))+tip
+ $('#status').textContent=saveFailed?'Local save unavailable':'$'+state.cash+'   /   '+state.count+' jobs   /   '+(inside?'Indoors':area(player))+tip+'  /  Food '+Math.ceil(state.sat)+'  •  Energy '+Math.ceil(state.energy)
  if(mapOpen)drawMap()
  if(vr){
  wc.fillStyle=black;wc.fillRect(0,0,768,256);wc.fillStyle=orange;wc.fillRect(0,0,11,256)
  write(wc,title+'    /    $'+state.cash,384,48,52,mint,715)
  write(wc,text,384,133,43,cream,720)
- write(wc,'B  MENU    •    '+fps+' FPS    •    '+state.count+' JOBS'+tip,384,215,32,amber,718);screen.map.needsUpdate=true
+ write(wc,'X PHONE   B MAP   /   '+fps+' FPS   /   FOOD '+Math.ceil(state.sat)+'   EN '+Math.ceil(state.energy)+tip,384,215,32,amber,718);screen.map.needsUpdate=true
  }
 }
 function blocked(x,z){
@@ -889,33 +1492,39 @@ return function(t,dt){
  if(view){eye.copy(view.transform.position);trackedOffset.copy(eye);forward.set(0,0,-1).applyQuaternion(view.transform.orientation);heading+=Math.atan2(-forward.x,-forward.z)}
  for(let h of hands){
  let src=Array.from(session.inputSources).find(a=>a.handedness===h.name&&a.gamepad),pose=src&&frame.getPose(src.targetRaySpace,ref)
- h.p.visible=!!pose;if(!pose){if(h.drag)drop(h);h.down=false;continue}
+ h.p.visible=!!pose;if(!pose){if(h.drag)drop(h);if(h.holding)releaseObj(h);h.down=false;continue}
  h.p.position.copy(pose.transform.position);h.p.quaternion.copy(pose.transform.orientation)
  let g=src.gamepad,ax=g.axes[2]||0,az=g.axes[3]||0
  if(h.name==='left'){x=Math.abs(ax)>.16?ax:0;z=Math.abs(az)>.16?az:0;run=g.buttons[3]?.pressed}
  else{
- if(Math.abs(ax)>.7&&!h.snap){
+ if(!riding&&!mapOpen&&!task&&Math.abs(ax)>.7&&!h.snap){
  let v=eye.clone();v.y=0;rig.position.add(v.clone().applyQuaternion(rig.quaternion));let turn=-Math.sign(ax)*pi/6;yaw+=turn;heading+=turn;orient();rig.position.sub(v.applyQuaternion(rig.quaternion));h.snap=true}
  if(Math.abs(ax)<.3)h.snap=false
  }
  let press=!!(g.buttons[0]?.pressed||g.buttons[1]?.pressed),quick=!!g.buttons[4]?.pressed,menu=!!g.buttons[5]?.pressed
- if(menu&&!h.menu)toggle();h.menu=menu
- if(quick&&!h.quick&&!mapOpen)use();h.quick=quick
- let beam=mapOpen||!!inside||washing;h.beam.visible=h.dot.visible=beam
- h.beam.scale.x=h.beam.scale.y=1; if(beam){
+ if(menu&&!h.menu){if(h.name==="left")ride();else toggle()}h.menu=menu
+ h.pad=g
+ if(quick&&!h.quick){if(h.name==='left')phoneKey();else if(!mapOpen)use()}h.quick=quick
+ if(h.name==='left'&&handheld){phonePose();h.beam.visible=h.dot.visible=false;h.down=press;continue}
+ if(riding){steerHand(h,g);h.beam.visible=h.dot.visible=false;h.down=press;continue}
+ 
+ let beam=mapOpen||!!inside||washing||!!task||!!nearby;h.beam.visible=h.dot.visible=beam
+ h.beam.scale.x=h.beam.scale.y=.003; if(beam){
  let origin=h.p.getWorldPosition(new V()),dir=h.p.getWorldDirection(new V()).negate();ray.set(origin,dir)
- let hit=washing?ray.intersectObject(dirtyWall,false)[0]:mapOpen?ray.intersectObject(bigMap,false)[0]:aimRoom(),len=hit?.distance||hit?.d||1.8
+ let hit=washing?ray.intersectObject(dirtyWall,false)[0]:mapOpen?ray.intersectObject(bigMap,false)[0]:aimObj()||aimRoom(),len=hit?.distance||hit?.d||1.8
  h.beam.position.z=-len/2;h.beam.scale.z=len;h.beam.material.color.set(hit?mint:'#728599');h.dot.position.z=-len;h.dot.visible=!!hit
  if(washing){
- h.beam.scale.x=h.beam.scale.y=press?8:1;h.beam.material.color.set(press?cyan:mint)
+ h.beam.scale.x=h.beam.scale.y=press?.017:.003;h.beam.material.color.set(press?cyan:mint)
  if(hit&&press)spray(hit.uv)
  }else if(mapOpen){
- if(hit){let u=hit.uv.x*960,v=(1-hit.uv.y)*800
- if(press&&!h.down)pressAt(h,u,v)
+ if(hit){let u=hit.uv.x*map.width,v=(1-hit.uv.y)*map.height
+ if(press&&!h.down){buzz(h);pressAt(h,u,v)}
  if(h.drag)dragTo(h,u,v)
  }else if(h.drag){h.mx=h.my=-999}
  if(!press&&h.down)drop(h)
- }else if(press&&!h.down&&hit)hit.action.fn()
+ }else if(press&&!h.down&&hit){buzz(h);if(hit.object3)holdObj(h,hit);else hit.action.fn()}
+ else if(press&&!h.down&&!task&&!inside)use()
+ if(h.holding){if(press)moveObj(h,dt);else releaseObj(h)}
  }else if(press&&!h.down)use()
  h.down=press
  }
@@ -923,43 +1532,59 @@ return function(t,dt){
  x=+!!keys.KeyD-+!!keys.KeyA;z=+!!keys.KeyS-+!!keys.KeyW
  }
  let move=new V(x,0,z).clampLength(0,1).applyAxisAngle(new V(0,1,0),heading).multiplyScalar(dt*(inside?1.95:run?(owns(0)?6.3:4.7):(owns(0)?3.28:2.68)))
+ if(riding)move=drive(x,z,dt,eye);else if(state.energy<12||state.sat<10)move.clampLength(0,dt*2.1)
  player.copy(eye).applyQuaternion(rig.quaternion).add(rig.position)
- if(!mapOpen&&!washing)for(let k of ['x','z']){
+ if(!mapOpen&&!washing&&!task)for(let k of ['x','z']){
  player[k]+=move[k];if(blocked(player.x,player.z)||!inside&&obstacles.some(([x,z,r])=>Math.hypot(player.x-x,player.z-z)<r&&Math.hypot(player.x-x,player.z-z)<Math.hypot(player.x-x-(k==="x"?move.x:0),player.z-z-(k==="z"?move.z:0))))player[k]-=move[k];else rig.position[k]+=move[k]
  }
- head.copy(player);tickExtras(t,dt);sky.position.copy(head);shower.position.set(head.x,0,head.z)
+ head.copy(player);systems(t,dt,move);tickExtras(t,dt);sky.position.copy(head);shower.position.set(head.x,0,head.z)
  let ar=rain.attributes.position
  for(let j=1;j<ar.array.length;j+=6){
  let y=(drops[j]-t*6%15+15)%15;ar.array[j]=y;ar.array[j+3]=y+.16
  }ar.needsUpdate=true;shower.position.y=0
- if(state.loaded&&!inside&&!mapOpen)state.remaining=Math.max(0,state.remaining-s.delta*.001)
+ if(state.loaded&&!inside&&!mapOpen)state.remaining=Math.max(0,state.remaining-Math.min(.15,s.delta*.001))
  if(now-lastSave>5){save();lastSave=now}
  beacon.rotation.y=Math.atan2(player.x-goal.x,player.z-goal.z);parcel.position.y=1.41+.065*Math.sin(t*2.4);parcel.rotation.y=t*.82
  for(let [i,p] of tokens.entries())if(p.visible){
  p.rotation.y=t*1.5;p.position.y=1+.13*Math.sin(3*t)
- if(dist(player,p.position)<1.18){state.found.push(i);p.visible=false;state.cash+=10;say('Found a street tape!   '+state.found.length+'/6   +$10');save()}
+ if(dist(player,p.position)<1.18){state.found.push(i);p.visible=false;credit(10,"Cassette");say('Found a street tape!   '+state.found.length+'/6   +$10');save()}
  }
- packet.visible=state.loaded&&!inside&&!mapOpen&&!washing
+ packet.visible=!task&&!riding&&state.loaded&&!inside&&!mapOpen&&!washing
  watch.visible=vr&&hands[0].p.visible&&!mapOpen
  if(watch.visible){hands[0].p.getWorldPosition(watch.position);watch.position.y+=.17;watch.lookAt(head)}
  $('aside').style.display=mapOpen?'none':'';vrButton.style.display=mapOpen?'none':'';bigMap.visible=vr&&mapOpen;map.hidden=vr||!mapOpen
- if(t-prevTime>.14){info();prevTime=t}
+ if(t-prevTime>.18){info();prevTime=t}
  if(inside)return
  for(let a of people){
  let k=(a.offset+t*a.speed)%60,j=Math.floor(k/15),u=k%15-7.5
  a.p.position.set(a.x+[u*1.09,8.18,-u*1.09,-8.18][j],.012,a.z+[-8.18,u*1.09,8.18,-u*1.09][j])
  let gap=dist(player,a.p.position)
- if(gap<1.75){let off=(1.75-gap)*.68;if(j%2)a.p.position.x+=j===1?off:-off;else a.p.position.z+=j===2?off:-off}
- a.p.visible=gap>1.22&&gap<24;a.p.rotation.y=(1-j)*pi/2
+ let side=j%2?'x':'z',along=j%2?'z':'x'
+ let diff=a.p.position[side]-player[side]
+ if(gap>2.25||!a.avoid)a.avoid=diff>=0?1:-1
+ let shift=gap<2.12?Math.max(0,.91-Math.abs(diff))*Math.min(1,(2.12-gap)*1.35)*a.avoid:0
+ a.slide=T.MathUtils.damp(a.slide||0,shift,11,dt)
+ a.p.position[side]+=a.slide
+ if(dist(a.p.position,player)<.56)a.p.position[side]=player[side]+a.avoid*.58
+ a.p.visible=gap<(state.prefs.simple?13:29);a.p.rotation.y=(1-j)*pi/2
  a.legs[0].rotation.x=Math.sin(k*5)*.41;a.legs[1].rotation.x=-a.legs[0].rotation.x
  }
- for(let a of cars){
- let lane=a.road+(a.axis?1:-1)*a.d*1.04,u=a.t*a.d
- let delta=(a.axis?player.x:player.z)-u,side=(a.axis?player.z:player.x)-lane
- if(!(Math.abs(side)<1.22&&delta*a.d>0&&delta*a.d<3.15))a.t+=dt*4.6
- if(a.t>64)a.t=-64
- a.p.position.set(a.axis?u:lane,0,a.axis?lane:u);a.p.visible=dist(player,a.p.position)<37;a.p.rotation.y=(a.axis?pi/2:0)+(a.d<0?pi:0)
+ let phase=t%12
+ lightsEW.color.set(phase<4.9?mint:phase<6?amber:pink);lightsNS.color.set(phase<6?pink:phase<10.9?mint:amber)
+ for(let [i,a] of cars.entries()){
+ // Separate clockwise circuits around city blocks, with curved corners.
+ let bx=[-33,-11,11,33][i%4],bz=[-33,-11,11,33][(Math.floor(i/4)+(i%4))%4]
+ let s0=(a.t+800)%80,j=Math.floor(s0/20),q=s0%20
+ let u=Math.min(8,q-8),v=-10,rot=0
+ if(q>16){rot=(q-16)*pi/8;u=8+2*Math.sin(rot);v=-8-2*Math.cos(rot)}
+ let xx=bx+[u,-v,-u,v][j],zz=bz+[v,u,-v,-u][j],angle=pi/2-j*pi/2-rot
+ let ahead=(player.x-xx)*Math.sin(angle)+(player.z-zz)*Math.cos(angle)
+ let wait=(q>12.3&&q<13.2&&(j%2?phase<6||phase>=10.9:phase>=4.9))||(ahead>0&&ahead<3.25&&Math.abs((player.x-xx)*Math.cos(angle)-(player.z-zz)*Math.sin(angle))<1.2)
+ if(!wait)a.t+=dt*3.55
+ a.p.position.set(xx,0,zz);a.p.visible=dist(player,a.p.position)<35;a.p.rotation.y=angle
  }
+
+
 }
 }
 </script>
